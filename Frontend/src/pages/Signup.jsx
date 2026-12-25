@@ -23,7 +23,7 @@ function Signup() {
                 email: email.trim(),
                 password,
             });
-            navigate('/profile');
+            navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
 
         } catch (error) {
 
@@ -183,6 +183,7 @@ function Signup() {
 
                         <input
                             required
+                            minLength={8}
                             type="password"
                             id="password"
                             value={password}
@@ -205,9 +206,17 @@ function Signup() {
                     </div>
 
                     {error && (
-                        <p className="text-red-500 text-sm text-center">
-                            {error}
-                        </p>
+                        <div className="text-center">
+                            <p className="text-red-500 text-sm">{error}</p>
+                            {email.trim() && (
+                                <Link
+                                    to={`/verify-email?email=${encodeURIComponent(email.trim())}`}
+                                    className="inline-block mt-2 text-sm font-semibold text-[#A17BFF] hover:underline"
+                                >
+                                    Resend verification email
+                                </Link>
+                            )}
+                        </div>
                     )}
 
                     <button

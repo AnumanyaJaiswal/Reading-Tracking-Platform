@@ -23,9 +23,7 @@ export function AuthProvider({ children }) {
     }
 
     const register = async (userData) => {
-        const data = await signupUser(userData);
-        setUser(data.user);
-        return data;
+        return signupUser(userData);
     }
 
     const logout = async () => {

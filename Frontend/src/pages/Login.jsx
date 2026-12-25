@@ -176,6 +176,15 @@ function Login() {
                         />
                     </div>
 
+                    <div className="text-right -mt-2">
+                        <Link
+                            to="/forgot-password"
+                            className="text-sm font-semibold text-[#A17BFF] hover:underline"
+                        >
+                            Forgot password?
+                        </Link>
+                    </div>
+
                     <button
                         type='submit'
                         disabled={submitting}

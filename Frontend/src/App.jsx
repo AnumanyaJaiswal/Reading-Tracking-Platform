@@ -22,6 +22,9 @@ function App() {
           path='/login'
           element={<PublicRoute><Components.Login /></PublicRoute>}
         />
+        <Route path="/verify-email" element={<Components.VerifyEmail />} />
+        <Route path="/forgot-password" element={<Components.ForgotPassword />} />
+        <Route path="/reset-password" element={<Components.ResetPassword />} />
         <Route path="/profile" element={<PrivateRoute><Components.ProfileLayout /></PrivateRoute>}>
           <Route
             index

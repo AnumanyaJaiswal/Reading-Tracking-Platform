@@ -21,6 +21,7 @@ Here is the public demo link of the website https://prophecy-six.vercel.app/
 ## Features
 
 - Create an account, sign in, and access protected pages.
+- Verify new accounts by email and reset forgotten passwords through email links.
 - Search the Google Books catalogue and view book details.
 - Save books to personal shelves: **Want to Read**, **Currently Reading**, and **Finished**.
 - Track finished books, page counts, ratings, and written reviews.
@@ -150,8 +151,14 @@ Keep credentials in local environment files. Do not commit `.env` files or expos
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection URL used by Prisma. |
 | `JWT_SECRET` | Yes | Secret used to sign and verify authentication tokens. Use a long, random value. |
-| `FRONTEND_URL` | Yes | Frontend origin allowed by the API and Socket.IO CORS configuration, such as `http://localhost:5173`. |
+| `FRONTEND_URL` | Yes | Frontend origin allowed by the API and used to build verification/reset links, such as `http://localhost:5173`. |
 | `PORT` | No | API port. Defaults to `8000`. |
+| `SMTP_HOST` | For auth emails | SMTP server hostname from your email provider. |
+| `SMTP_PORT` | For auth emails | SMTP port; defaults to `587`. |
+| `SMTP_SECURE` | No | Set to `true` when using implicit TLS (commonly port `465`); otherwise use `false`. |
+| `SMTP_USER` | For auth emails | SMTP username. |
+| `SMTP_PASS` | For auth emails | SMTP password or provider-issued app password. |
+| `SMTP_FROM` | No | Sender address; defaults to `SMTP_USER`. |
 | `GOOGLE_BOOKS_API_KEY` | No | Google Books API key for book search and book details. |
 | `CLOUDINARY_CLOUD_NAME` | For image uploads | Cloudinary cloud name. |
 | `CLOUDINARY_API_KEY` | For image uploads | Cloudinary API key. |
@@ -164,6 +171,12 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public
 JWT_SECRET=replace-with-a-long-random-secret
 FRONTEND_URL=http://localhost:5173
 PORT=8000
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-smtp-username
+SMTP_PASS=your-smtp-password
+SMTP_FROM=Prophecy <your-sender@example.com>
 GOOGLE_BOOKS_API_KEY=your-google-books-api-key
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-cloudinary-api-key
@@ -185,7 +198,7 @@ The frontend and backend are separate applications and should be deployed as sep
 1. **Provision PostgreSQL.** Create a production database and set its connection string as `DATABASE_URL` on the backend.
 2. **Deploy the backend.** Use a Node.js hosting provider, set the backend environment variables, and configure the service to install dependencies in `Backend/` and run `npm start`. Run `npx prisma migrate deploy` from `Backend/` as part of the release process so production migrations are applied.
 3. **Deploy the frontend.** Use a static hosting provider such as Vercel with `Frontend/` as the project root. Set `VITE_BACKEND_URL` to the deployed backend URL and build with `npm run build`. The included `Frontend/vercel.json` rewrites routes to `index.html` for client-side routing.
-4. **Connect the services.** Set the backend's `FRONTEND_URL` to the deployed frontend origin. Configure Google Books and Cloudinary credentials on the backend if those integrations are needed.
+4. **Connect the services.** Set the backend's `FRONTEND_URL` to the deployed frontend origin and configure SMTP credentials for verification and password-reset emails. Configure Google Books and Cloudinary credentials on the backend if those integrations are needed.
 5. **Verify the deployment.** Check the backend health endpoint at `/api/health`, then test sign-in, book search, and other app flows from the deployed frontend.
 
 Use HTTPS for deployed services so secure authentication cookies work correctly in production.

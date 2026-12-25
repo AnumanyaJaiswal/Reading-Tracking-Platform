@@ -17,6 +17,11 @@ model User {
   username  String   @unique
   email     String   @unique
   password  String
+  emailVerified Boolean @default(false)
+  emailVerificationTokenHash String?
+  emailVerificationExpiresAt DateTime?
+  passwordResetTokenHash     String?
+  passwordResetExpiresAt     DateTime?
 
   books      UserBook[]
   ownedClubs  Club[]

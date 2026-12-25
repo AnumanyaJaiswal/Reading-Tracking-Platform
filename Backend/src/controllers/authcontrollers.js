@@ -1,6 +1,18 @@
 const prisma = require('../config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const {
+    assertEmailConfigured,
+    sendVerificationEmail,
+    sendPasswordResetEmail,
+} = require('../services/emailservice');
+
+const EMAIL_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const PASSWORD_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
+
+const createEmailToken = () => crypto.randomBytes(32).toString('hex');
+const hashEmailToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 const authCookieOptions = {
     httpOnly: true,
@@ -11,24 +23,30 @@ const authCookieOptions = {
 const registerUser = async (req, res) => {
     try {
         const { username, email, password } = req.body;
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        const normalizedUsername = typeof username === 'string' ? username.trim() : '';
 
-        //Validation
-        if (!username || !email || !password) {
+        if (!normalizedUsername || !normalizedEmail || typeof password !== 'string') {
             return res.status(400).json({
                 success: false,
                 message: "All fields are required",
             });
         }
 
-        //Password Hasing
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters long",
+            });
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        //Check Existing User Query
         const existingUser = await prisma.user.findFirst({
             where: {
                 OR: [
-                    { email },
-                    { username }
+                    { email: { equals: normalizedEmail, mode: 'insensitive' } },
+                    { username: normalizedUsername }
                 ]
             }
         })
@@ -40,46 +58,45 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Creating New User
+        try {
+            assertEmailConfigured();
+        } catch (error) {
+            return res.status(503).json({
+                success: false,
+                message: error.message,
+            });
+        }
+
+        const verificationToken = createEmailToken();
+        const verificationExpiresAt = new Date(Date.now() + EMAIL_TOKEN_EXPIRY_MS);
         const user = await prisma.user.create({
             data: {
-                username,
-                email,
-                password: hashedPassword
+                username: normalizedUsername,
+                email: normalizedEmail,
+                password: hashedPassword,
+                emailVerified: false,
+                emailVerificationTokenHash: hashEmailToken(verificationToken),
+                emailVerificationExpiresAt: verificationExpiresAt,
             }
         })
 
-        const token = jwt.sign(
-            {
-                id: user.id,
-                username: user.username,
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "7d",
-            }
-        );
+        try {
+            await sendVerificationEmail(user.email, verificationToken);
+        } catch (error) {
+            console.error('Failed to send signup verification email:', error);
+            return res.status(503).json({
+                success: false,
+                message: "Your account was created, but the verification email could not be sent. Try resending it from the verification page.",
+            });
+        }
 
-        res.cookie("token", token, {
-            ...authCookieOptions,
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-        });
-
-        //Success Status
         return res.status(201).json({
             success: true,
-            message: 'User Registered Successfully',
-            user: {
-                id: user.id,
-                username: user.username,
-                email: user.email,
-            }
+            message: "Account created. Check your email for the verification link.",
+            email: user.email,
         });
 
-        // Error Catching
     } catch (error) {
-        console.log(error);
-
         return res.status(500).json({
             success: false,
             message: error.message,
@@ -91,9 +108,9 @@ const loginUser = async (req, res) => {
 
     try {
         const { email, password } = req.body;
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-        // Validation
-        if (!email || !password) {
+        if (!normalizedEmail || typeof password !== 'string' || !password) {
             return res.status(400).json({
                 success: false,
                 message: "All Fields are required"
@@ -101,9 +118,9 @@ const loginUser = async (req, res) => {
         }
 
         // Checking user is there in database or not
-        const user = await prisma.user.findUnique({
+        const user = await prisma.user.findFirst({
             where: {
-                email
+                email: { equals: normalizedEmail, mode: 'insensitive' }
             }
         });
 
@@ -124,7 +141,14 @@ const loginUser = async (req, res) => {
                 message: "Invalid credentials"
             })
         }
-        // Generate JWT Tokens
+
+        if (!user.emailVerified) {
+            return res.status(403).json({
+                success: false,
+                message: "Verify your email before logging in. You can request a new verification link.",
+            });
+        }
+
         const token = jwt.sign(
             {
                 id: user.id,
@@ -156,6 +180,207 @@ const loginUser = async (req, res) => {
         });
     }
 
+};
+
+const verifyEmail = async (req, res) => {
+    try {
+        const { token } = req.body;
+        if (typeof token !== 'string' || !token) {
+            return res.status(400).json({
+                success: false,
+                message: "Verification token is required",
+            });
+        }
+
+        const user = await prisma.user.findFirst({
+            where: {
+                emailVerificationTokenHash: hashEmailToken(token),
+                emailVerificationExpiresAt: { gt: new Date() },
+                emailVerified: false,
+            },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Verification link is invalid or expired. Request a new one and try again.",
+            });
+        }
+
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                emailVerified: true,
+                emailVerificationTokenHash: null,
+                emailVerificationExpiresAt: null,
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Email verified. You can now log in.",
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+const resendVerificationEmail = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+        if (!normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required",
+            });
+        }
+
+        assertEmailConfigured();
+
+        const user = await prisma.user.findFirst({
+            where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+        });
+
+        if (user && !user.emailVerified) {
+            const verificationToken = createEmailToken();
+            await prisma.user.update({
+                where: { id: user.id },
+                data: {
+                    emailVerificationTokenHash: hashEmailToken(verificationToken),
+                    emailVerificationExpiresAt: new Date(Date.now() + EMAIL_TOKEN_EXPIRY_MS),
+                },
+            });
+
+            try {
+                await sendVerificationEmail(user.email, verificationToken);
+            } catch (error) {
+                console.error('Failed to resend signup verification email:', error);
+                return res.status(503).json({
+                    success: false,
+                    message: "The verification email could not be sent. Please try again later.",
+                });
+            }
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "If the account exists and needs verification, a link has been sent.",
+        });
+    } catch (error) {
+        return res.status(503).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+const requestPasswordReset = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+
+        if (!normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required",
+            });
+        }
+
+        assertEmailConfigured();
+
+        const user = await prisma.user.findFirst({
+            where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+        });
+
+        if (user) {
+            const resetToken = createEmailToken();
+            await prisma.user.update({
+                where: { id: user.id },
+                data: {
+                    passwordResetTokenHash: hashEmailToken(resetToken),
+                    passwordResetExpiresAt: new Date(Date.now() + PASSWORD_TOKEN_EXPIRY_MS),
+                },
+            });
+
+            try {
+                await sendPasswordResetEmail(user.email, resetToken);
+            } catch (error) {
+                console.error('Failed to send password reset email:', error);
+                return res.status(503).json({
+                    success: false,
+                    message: "The password reset email could not be sent. Please try again later.",
+                });
+            }
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "If an account exists for that email, a password reset link has been sent.",
+        });
+    } catch (error) {
+        return res.status(503).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+const resetPassword = async (req, res) => {
+    try {
+        const { token, password } = req.body;
+        if (typeof token !== 'string' || !token || typeof password !== 'string') {
+            return res.status(400).json({
+                success: false,
+                message: "Reset token and new password are required",
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters long",
+            });
+        }
+
+        const user = await prisma.user.findFirst({
+            where: {
+                passwordResetTokenHash: hashEmailToken(token),
+                passwordResetExpiresAt: { gt: new Date() },
+            },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Password reset link is invalid or expired. Request a new one.",
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                password: hashedPassword,
+                passwordResetTokenHash: null,
+                passwordResetExpiresAt: null,
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successfully. You can now log in.",
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
 };
 
 const getCurrentUser = async (req, res) => {
@@ -209,6 +434,10 @@ const logoutUser = async (req, res) => {
 module.exports = {
     registerUser,
     loginUser,
+    verifyEmail,
+    resendVerificationEmail,
+    requestPasswordReset,
+    resetPassword,
     getCurrentUser,
     logoutUser
 };
