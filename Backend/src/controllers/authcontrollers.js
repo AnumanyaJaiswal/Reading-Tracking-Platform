@@ -2,6 +2,12 @@ const prisma = require('../config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
+const authCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+};
+
 const registerUser = async (req, res) => {
     try {
         const { username, email, password } = req.body;
@@ -55,9 +61,7 @@ const registerUser = async (req, res) => {
         );
 
         res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "none",
+            ...authCookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
 
@@ -132,9 +136,7 @@ const loginUser = async (req, res) => {
             }
         )
         res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "none",
+            ...authCookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
 
@@ -194,9 +196,7 @@ const getCurrentUser = async (req, res) => {
 
 const logoutUser = async (req, res) => {
     res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "none",
+        ...authCookieOptions,
     });
 
     return res.status(200).json({
