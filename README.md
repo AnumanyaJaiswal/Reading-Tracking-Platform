@@ -151,7 +151,8 @@ Keep credentials in local environment files. Do not commit `.env` files or expos
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection URL used by Prisma. |
 | `JWT_SECRET` | Yes | Secret used to sign and verify authentication tokens. Use a long, random value. |
-| `FRONTEND_URL` | Yes | Frontend origin allowed by the API and used to build verification/reset links, such as `http://localhost:5173`. |
+| `FRONTEND_URL` | Yes | Frontend origin allowed by the API; also used for email links when `EMAIL_FRONTEND_URL` is not set. |
+| `EMAIL_FRONTEND_URL` | No | Public frontend origin for verification/reset links; overrides `FRONTEND_URL`. Use the deployed HTTPS URL when links must open on another device. |
 | `PORT` | No | API port. Defaults to `8000`. |
 | `SMTP_HOST` | For auth emails | SMTP server hostname from your email provider. |
 | `SMTP_PORT` | For auth emails | SMTP port; defaults to `587`. |
@@ -170,6 +171,8 @@ Example:
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public
 JWT_SECRET=replace-with-a-long-random-secret
 FRONTEND_URL=http://localhost:5173
+# Set this to your deployed frontend URL when testing email links on a phone.
+EMAIL_FRONTEND_URL=https://your-app.vercel.app
 PORT=8000
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
@@ -198,7 +201,7 @@ The frontend and backend are separate applications and should be deployed as sep
 1. **Provision PostgreSQL.** Create a production database and set its connection string as `DATABASE_URL` on the backend.
 2. **Deploy the backend.** Use a Node.js hosting provider, set the backend environment variables, and configure the service to install dependencies in `Backend/` and run `npm start`. Run `npx prisma migrate deploy` from `Backend/` as part of the release process so production migrations are applied.
 3. **Deploy the frontend.** Use a static hosting provider such as Vercel with `Frontend/` as the project root. Set `VITE_BACKEND_URL` to the deployed backend URL and build with `npm run build`. The included `Frontend/vercel.json` rewrites routes to `index.html` for client-side routing.
-4. **Connect the services.** Set the backend's `FRONTEND_URL` to the deployed frontend origin and configure SMTP credentials for verification and password-reset emails. Configure Google Books and Cloudinary credentials on the backend if those integrations are needed.
+4. **Connect the services.** Set the backend's `FRONTEND_URL` to the deployed frontend origin for CORS, and configure SMTP credentials for verification and password-reset emails. `EMAIL_FRONTEND_URL` can override the link destination; set it to the public HTTPS frontend origin when needed. Configure Google Books and Cloudinary credentials on the backend if those integrations are needed.
 5. **Verify the deployment.** Check the backend health endpoint at `/api/health`, then test sign-in, book search, and other app flows from the deployed frontend.
 
 Use HTTPS for deployed services so secure authentication cookies work correctly in production.

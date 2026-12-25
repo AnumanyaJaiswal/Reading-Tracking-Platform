@@ -1,16 +1,38 @@
 const nodemailer = require('nodemailer');
 
+const getEmailFrontendUrl = () => {
+    const configuredUrl = process.env.EMAIL_FRONTEND_URL || process.env.FRONTEND_URL;
+    if (!configuredUrl) {
+        throw new Error('Email service is not configured. Set EMAIL_FRONTEND_URL or FRONTEND_URL.');
+    }
+
+    let frontendUrl;
+    try {
+        frontendUrl = new URL(configuredUrl);
+    } catch {
+        throw new Error('EMAIL_FRONTEND_URL must be a valid absolute URL');
+    }
+
+    if (!['http:', 'https:'].includes(frontendUrl.protocol)) {
+        throw new Error('EMAIL_FRONTEND_URL must use HTTP or HTTPS');
+    }
+
+    if (process.env.NODE_ENV === 'production' && frontendUrl.protocol !== 'https:') {
+        throw new Error('EMAIL_FRONTEND_URL must use HTTPS in production');
+    }
+
+    return frontendUrl.origin;
+};
+
 const assertEmailConfigured = () => {
     const required = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
     const missing = required.filter((key) => !process.env[key]);
 
-    if (!process.env.FRONTEND_URL) {
-        missing.push('FRONTEND_URL');
-    }
-
     if (missing.length) {
         throw new Error(`Email service is not configured. Missing: ${missing.join(', ')}`);
     }
+
+    getEmailFrontendUrl();
 };
 
 const createTransporter = () => {
@@ -33,7 +55,7 @@ const createTransporter = () => {
 };
 
 const sendAuthEmail = async ({ to, subject, path, token, action }) => {
-    const link = new URL(path, process.env.FRONTEND_URL);
+    const link = new URL(path, getEmailFrontendUrl());
     link.searchParams.set('token', token);
 
     return createTransporter().sendMail({
