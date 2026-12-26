@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 
 const prisma = require("./src/config/db");
 const authRoutes = require("./src/routes/authroutes");
+const { restoreUnverifiedUserDeletions } = require("./src/services/verificationCleanupService");
 
 const bookRoutes = require('./src/routes/bookroutes')
 const listRoute = require('./src/routes/listroutes')
@@ -38,12 +39,12 @@ const io = new Server(server,{
 
 setupSocket(io);
 
-
 // Connect Database
 async function connectDB() {
   try {
     await prisma.$connect();
     console.log("✅ Database Connected");
+    await restoreUnverifiedUserDeletions();
   } catch (error) {
     console.error("❌ Database Connection Failed:", error);
     process.exit(1);

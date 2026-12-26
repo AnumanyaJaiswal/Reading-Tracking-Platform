@@ -204,6 +204,8 @@ The frontend and backend are separate applications and should be deployed as sep
 4. **Connect the services.** Set the backend's `FRONTEND_URL` to the deployed frontend origin for CORS, and configure SMTP credentials for verification and password-reset emails. `EMAIL_FRONTEND_URL` can override the link destination; set it to the public HTTPS frontend origin when needed. Configure Google Books and Cloudinary credentials on the backend if those integrations are needed.
 5. **Verify the deployment.** Check the backend health endpoint at `/api/health`, then test sign-in, book search, and other app flows from the deployed frontend.
 
+Unverified accounts are automatically deleted when their one-hour verification link expires. Expiration timers are restored on backend startup, with a one-time cleanup for accounts that expired while the backend was offline.
+
 Use HTTPS for deployed services so secure authentication cookies work correctly in production.
 
 ## Contributing

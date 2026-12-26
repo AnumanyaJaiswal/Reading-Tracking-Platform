@@ -7,8 +7,12 @@ const {
     sendVerificationEmail,
     sendPasswordResetEmail,
 } = require('../services/emailservice');
+const {
+    scheduleUnverifiedUserDeletion,
+    cancelUnverifiedUserDeletion,
+} = require('../services/verificationCleanupService');
 
-const EMAIL_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const EMAIL_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
 const PASSWORD_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
 
 const createEmailToken = () => crypto.randomBytes(32).toString('hex');
@@ -79,6 +83,7 @@ const registerUser = async (req, res) => {
                 emailVerificationExpiresAt: verificationExpiresAt,
             }
         })
+        scheduleUnverifiedUserDeletion(user.id, verificationExpiresAt);
 
         try {
             await sendVerificationEmail(user.email, verificationToken);
@@ -207,14 +212,27 @@ const verifyEmail = async (req, res) => {
             });
         }
 
-        await prisma.user.update({
-            where: { id: user.id },
+        const verification = await prisma.user.updateMany({
+            where: {
+                id: user.id,
+                emailVerified: false,
+                emailVerificationExpiresAt: { gt: new Date() },
+            },
             data: {
                 emailVerified: true,
                 emailVerificationTokenHash: null,
                 emailVerificationExpiresAt: null,
             },
         });
+
+        if (verification.count === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Verification link is invalid or expired. Sign up again to continue.",
+            });
+        }
+
+        cancelUnverifiedUserDeletion(user.id);
 
         return res.status(200).json({
             success: true,
@@ -243,18 +261,24 @@ const resendVerificationEmail = async (req, res) => {
         assertEmailConfigured();
 
         const user = await prisma.user.findFirst({
-            where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+            where: {
+                email: { equals: normalizedEmail, mode: 'insensitive' },
+                emailVerified: false,
+                emailVerificationExpiresAt: { gt: new Date() },
+            },
         });
 
-        if (user && !user.emailVerified) {
+        if (user) {
             const verificationToken = createEmailToken();
+            const verificationExpiresAt = new Date(Date.now() + EMAIL_TOKEN_EXPIRY_MS);
             await prisma.user.update({
                 where: { id: user.id },
                 data: {
                     emailVerificationTokenHash: hashEmailToken(verificationToken),
-                    emailVerificationExpiresAt: new Date(Date.now() + EMAIL_TOKEN_EXPIRY_MS),
+                    emailVerificationExpiresAt: verificationExpiresAt,
                 },
             });
+            scheduleUnverifiedUserDeletion(user.id, verificationExpiresAt);
 
             try {
                 await sendVerificationEmail(user.email, verificationToken);
@@ -269,7 +293,7 @@ const resendVerificationEmail = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "If the account exists and needs verification, a link has been sent.",
+            message: "If the pending sign-up exists and its verification link is still valid, a new link has been sent. Expired sign-ups must register again.",
         });
     } catch (error) {
         return res.status(503).json({
