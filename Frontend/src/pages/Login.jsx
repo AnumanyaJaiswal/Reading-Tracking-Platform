@@ -22,7 +22,11 @@ function Login() {
             await login({ email: email.trim(), password });
             navigate("/profile");
         } catch (err) {
-            setError(err.message);
+            setError(
+                typeof err?.message === "string" && err.message.trim()
+                    ? err.message
+                    : "Unable to log in. Check your email and password, then try again."
+            );
         } finally {
             setSubmitting(false);
         }
@@ -54,6 +58,8 @@ function Login() {
                 {
                     error && (
                         <div
+                            role="alert"
+                            aria-live="polite"
                             className="
                             mb-6
                             px-4

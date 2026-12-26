@@ -4,23 +4,42 @@ export async function api(endpoint, options = {}) {
 
     const isFormData = options.body instanceof FormData;
 
-    const response = await fetch(`${API}${endpoint}`, {
-        credentials: "include",
+    let response;
+    try {
+        response = await fetch(`${API}${endpoint}`, {
+            credentials: "include",
+            ...options,
+            headers: {
+                ...(isFormData ? {} : { "Content-Type": "application/json" }),
+                ...(options.headers || {}),
+            },
+        });
+    } catch (error) {
+        if (error instanceof TypeError) {
+            throw new Error(
+                "Unable to reach the server. Check your connection and try again.",
+                { cause: error }
+            );
+        }
+        throw error;
+    }
 
-        headers: {
-            ...(isFormData
-                ? {}
-                : { "Content-Type": "application/json" }),
-            ...(options.headers || {}),
-        },
-
-        ...options,
-    });
-
-    const data = await response.json();
+    let data;
+    try {
+        data = await response.json();
+    } catch {
+        if (response.ok) {
+            throw new Error("The server returned an invalid response. Please try again.");
+        }
+        data = {};
+    }
 
     if (!response.ok) {
-        throw new Error(data.message || "Something went wrong");
+        throw new Error(
+            typeof data?.message === "string" && data.message.trim()
+                ? data.message
+                : "Something went wrong. Please try again."
+        );
     }
 
     return data;
