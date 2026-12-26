@@ -105,7 +105,7 @@ Run these from the corresponding `Backend` or `Frontend` directory:
 | Directory | Command | Purpose |
 | --- | --- | --- |
 | `Backend` | `npm run dev` | Generate Prisma Client and start the API with nodemon |
-| `Backend` | `npm start` | Start the API with Node.js |
+| `Backend` | `npm start` | Generate Prisma Client and start the API with Node.js |
 | `Frontend` | `npm run dev` | Start the Vite development server |
 | `Frontend` | `npm run build` | Create a production frontend build in `Frontend/dist/` |
 | `Frontend` | `npm run preview` | Preview the production frontend build locally |

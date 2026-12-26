@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "npx prisma generate && nodemon server.js",
-    "start": "node server.js"
+    "start": "npx prisma generate && node server.js"
   },
   "keywords": [],
   "author": "",
