@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { resetPassword } from "../services/auth.service";
 
 function ResetPassword() {
@@ -7,6 +8,8 @@ function ResetPassword() {
     const token = searchParams.get("token") || "";
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     const [reset, setReset] = useState(false);
@@ -58,31 +61,53 @@ function ResetPassword() {
                             <label htmlFor="password" className="mb-2 block font-medium text-[#4C3D63]">
                                 New password
                             </label>
-                            <input
-                                id="password"
-                                type="password"
-                                required
-                                minLength={8}
-                                autoComplete="new-password"
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                                className="w-full rounded-xl border border-[#F0E5FF] bg-[#FFF9F6] px-4 py-3 outline-none focus:border-[#B08DFF] focus:ring-2 focus:ring-[#D8C4FF]"
-                            />
+                            <div className="relative">
+                                <input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    required
+                                    minLength={8}
+                                    autoComplete="new-password"
+                                    value={password}
+                                    onChange={(event) => setPassword(event.target.value)}
+                                    className="w-full rounded-xl border border-[#F0E5FF] bg-[#FFF9F6] px-4 py-3 pr-12 outline-none focus:border-[#B08DFF] focus:ring-2 focus:ring-[#D8C4FF]"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword((visible) => !visible)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    aria-pressed={showPassword}
+                                    className="absolute inset-y-0 right-3 flex items-center text-[#6B5A7A] hover:text-[#A17BFF]"
+                                >
+                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </button>
+                            </div>
                         </div>
                         <div>
                             <label htmlFor="confirm-password" className="mb-2 block font-medium text-[#4C3D63]">
                                 Confirm new password
                             </label>
-                            <input
-                                id="confirm-password"
-                                type="password"
-                                required
-                                minLength={8}
-                                autoComplete="new-password"
-                                value={confirmPassword}
-                                onChange={(event) => setConfirmPassword(event.target.value)}
-                                className="w-full rounded-xl border border-[#F0E5FF] bg-[#FFF9F6] px-4 py-3 outline-none focus:border-[#B08DFF] focus:ring-2 focus:ring-[#D8C4FF]"
-                            />
+                            <div className="relative">
+                                <input
+                                    id="confirm-password"
+                                    type={showConfirmPassword ? "text" : "password"}
+                                    required
+                                    minLength={8}
+                                    autoComplete="new-password"
+                                    value={confirmPassword}
+                                    onChange={(event) => setConfirmPassword(event.target.value)}
+                                    className="w-full rounded-xl border border-[#F0E5FF] bg-[#FFF9F6] px-4 py-3 pr-12 outline-none focus:border-[#B08DFF] focus:ring-2 focus:ring-[#D8C4FF]"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                    aria-pressed={showConfirmPassword}
+                                    className="absolute inset-y-0 right-3 flex items-center text-[#6B5A7A] hover:text-[#A17BFF]"
+                                >
+                                    {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </button>
+                            </div>
                         </div>
                         <button
                             type="submit"

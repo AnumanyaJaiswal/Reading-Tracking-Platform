@@ -1,5 +1,6 @@
-import React, { useState} from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../Context/AuthContext'
 
 
@@ -9,6 +10,7 @@ function Login() {
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
@@ -153,27 +155,39 @@ function Login() {
                             Password
                         </label>
 
-                        <input
-                            required
-                            type="password"
-                            id="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="
-                                w-full
-                                px-4
-                                py-3
-                                rounded-xl
-                                border
-                                border-[#F0E5FF]
-                                bg-[#FFF9F6]
-                                outline-none
-                                focus:border-[#B08DFF]
-                                focus:ring-2
-                                focus:ring-[#D8C4FF]
-                                transition
-                            "
-                        />
+                        <div className="relative">
+                            <input
+                                required
+                                type={showPassword ? "text" : "password"}
+                                id="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="
+                                    w-full
+                                    px-4
+                                    pr-12
+                                    py-3
+                                    rounded-xl
+                                    border
+                                    border-[#F0E5FF]
+                                    bg-[#FFF9F6]
+                                    outline-none
+                                    focus:border-[#B08DFF]
+                                    focus:ring-2
+                                    focus:ring-[#D8C4FF]
+                                    transition
+                                "
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword((visible) => !visible)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
+                                className="absolute inset-y-0 right-3 flex items-center text-[#6B5A7A] hover:text-[#A17BFF]"
+                            >
+                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="text-right -mt-2">
