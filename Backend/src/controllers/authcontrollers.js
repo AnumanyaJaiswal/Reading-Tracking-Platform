@@ -148,9 +148,15 @@ const loginUser = async (req, res) => {
         }
 
         if (!user.emailVerified) {
+            const expiresAt = user.emailVerificationExpiresAt?.getTime() || 0;
+            const minutesRemaining = Math.ceil((expiresAt - Date.now()) / 60000);
+            const message = minutesRemaining > 0
+                ? `Your email verification link expires in ${minutesRemaining} minute${minutesRemaining === 1 ? '' : 's'}. Verify your email before then or your account will be deleted.`
+                : "Your email verification link has expired. Please sign up again.";
+
             return res.status(403).json({
                 success: false,
-                message: "Verify your email before logging in. You can request a new verification link.",
+                message,
             });
         }
 
