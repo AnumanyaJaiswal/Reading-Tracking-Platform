@@ -1,5 +1,5 @@
 import React from 'react'
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 function GetStarted() {
   const navigate = useNavigate();
@@ -212,7 +212,7 @@ function GetStarted() {
           shadow-md
           cursor-pointer
         "
-        onClick={() => navigate('/login')}
+          onClick={() => navigate('/login')}
         >
           <span className="mr-2 text-[#F6DDA1]">✦</span>
           GET STARTED
@@ -283,6 +283,41 @@ function GetStarted() {
           ))}
         </div>
       </section>
+      <footer
+        className="
+    relative z-10
+    flex flex-col sm:flex-row
+    items-center justify-center
+    gap-3 sm:gap-6
+    px-6 pb-8
+    text-sm text-[#87677C]
+  "
+      >
+        <p>
+          © {new Date().getFullYear()} Prophecy
+        </p>
+
+        <span
+          aria-hidden="true"
+          className="hidden sm:block text-[#CFA7BC]"
+        >
+          ✦
+        </span>
+
+        <Link
+          to="/privacy-policy"
+          className="
+          text-[#A1527A]
+          hover:text-[#80365B]
+          hover:underline
+          underline-offset-4
+          transition-colors
+          font-medium
+        "
+        >
+          Privacy Policy
+        </Link>
+      </footer>
     </main>
   );
 }

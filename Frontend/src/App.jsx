@@ -15,6 +15,10 @@ function App() {
           element={<Components.GetStarted />}
         />
         <Route
+          path='/privacy-policy'
+          element={<Components.PrivacyPolicy />}
+        />
+        <Route
           path='/signup'
           element={<PublicRoute><Components.Signup /></PublicRoute>}
         />
@@ -68,7 +72,7 @@ function App() {
             </PrivateRoute>
           }
         />
-        <Route 
+        <Route
           path='/clubs/:clubId/members'
           element={<PrivateRoute><Components.ClubMembers /></PrivateRoute>}
         />

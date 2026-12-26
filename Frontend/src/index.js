@@ -16,9 +16,11 @@ import BookDetails from './pages/BookDetails'
 import ClubDetails from './pages/ClubDetails'
 import CreateClub from './pages/CreateClub'
 import ClubMembers from './pages/ClubMembers'
+import PrivacyPolicy from './pages/PrivacyPolicy'
 
-export default{
+export default {
     GetStarted,
+    PrivacyPolicy,
     Login,
     Signup,
     VerifyEmail,
@@ -28,12 +30,12 @@ export default{
     Stats,
     Lists,
     Reviews,
-    CreateClub,
     Clubs,
     Search,
-    Home,
     Clubs_Public,
+    Home,
     BookDetails,
     ClubDetails,
-    ClubMembers
+    CreateClub,
+    ClubMembers,
 }
